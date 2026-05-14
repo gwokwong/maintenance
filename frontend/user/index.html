@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备报修</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding-bottom: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        .project-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .project-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .info-item {
+            display: flex;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .info-label {
+            width: 120px;
+            color: #888;
+            flex-shrink: 0;
+        }
+        .info-value {
+            color: #333;
+            flex: 1;
+        }
+        .form-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .form-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+        .btn-submit:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .success-message h2 {
+            margin-bottom: 10px;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>设备报修服务</h1>
+    </div>
+    <div class="container" id="app">
+        <div class="loading">加载中...</div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        
+        function getQueryParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        async function loadProject(qrcodeId) {
+            try {
+                const res = await fetch(`${API_BASE}/projects/qrcode/${qrcodeId}`);
+                if (!res.ok) throw new Error('项目不存在');
+                return await res.json();
+            } catch (e) {
+                throw e;
+            }
+        }
+
+        function renderProject(project) {
+            return `
+                <div class="project-card">
+                    <div class="project-title">📋 项目信息</div>
+                    <div class="info-item">
+                        <span class="info-label">项目名称</span>
+                        <span class="info-value">${project.project_name}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">使用单位</span>
+                        <span class="info-value">${project.client_unit}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">供应商</span>
+                        <span class="info-value">${project.supplier}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">供应商负责人</span>
+                        <span class="info-value">${project.supplier_manager} ${project.supplier_phone}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">服务负责人</span>
+                        <span class="info-value">${project.service_manager} ${project.service_phone}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">验收时间</span>
+                        <span class="info-value">${project.acceptance_date}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">维保期截止</span>
+                        <span class="info-value">${project.warranty_end_date}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">维保负责人</span>
+                        <span class="info-value">${project.maintenance_leader}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderForm(projectId) {
+            return `
+                <div class="form-section">
+                    <div class="form-title">🔧 故障报修</div>
+                    <form id="reportForm">
+                        <div class="form-group">
+                            <label>您的姓名 *</label>
+                            <input type="text" id="reporterName" required placeholder="请输入您的姓名">
+                        </div>
+                        <div class="form-group">
+                            <label>联系电话</label>
+                            <input type="tel" id="reporterPhone" placeholder="请输入您的联系电话">
+                        </div>
+                        <div class="form-group">
+                            <label>故障描述 *</label>
+                            <textarea id="faultDescription" required placeholder="请详细描述故障情况"></textarea>
+                        </div>
+                        <button type="submit" class="btn-submit">提交报修</button>
+                    </form>
+                </div>
+            `;
+        }
+
+        function renderSuccess() {
+            return `
+                <div class="success-message">
+                    <h2>✅ 报修提交成功</h2>
+                    <p>我们已收到您的报修请求，工程师将尽快与您联系！</p>
+                </div>
+            `;
+        }
+
+        function renderError(message) {
+            return `
+                <div class="error-message">
+                    <h2>❌ 出错了</h2>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        async function init() {
+            const app = document.getElementById('app');
+            const qrcodeId = getQueryParam('qrcode') || 'PRJ001';
+            
+            try {
+                const project = await loadProject(qrcodeId);
+                
+                app.innerHTML = renderProject(project) + renderForm(project.id);
+                
+                document.getElementById('reportForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const btn = e.target.querySelector('.btn-submit');
+                    btn.disabled = true;
+                    btn.textContent = '提交中...';
+                    
+                    try {
+                        const data = {
+                            project_id: project.id,
+                            reporter_name: document.getElementById('reporterName').value,
+                            reporter_phone: document.getElementById('reporterPhone').value,
+                            fault_description: document.getElementById('faultDescription').value,
+                            fault_images: ''
+                        };
+                        
+                        const res = await fetch(`${API_BASE}/tickets`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(data)
+                        });
+                        
+                        if (res.ok) {
+                            app.innerHTML = renderSuccess();
+                        } else {
+                            throw new Error('提交失败');
+                        }
+                    } catch (err) {
+                        alert('提交失败，请重试');
+                        btn.disabled = false;
+                        btn.textContent = '提交报修';
+                    }
+                });
+            } catch (err) {
+                app.innerHTML = renderError(err.message);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
